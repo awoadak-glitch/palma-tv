@@ -1,0 +1,68 @@
+package com.palma.vision.tv;
+import android.app.*;
+import android.content.Intent;
+import android.os.*;
+import android.util.Base64;
+import android.view.KeyEvent;
+import java.io.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
+
+public final class PalmaSmokeTest extends Instrumentation {
+    MainActivity screen;
+    final StringBuilder report=new StringBuilder();
+    @Override public void onCreate(Bundle b){super.onCreate(b);start();}
+    private String js(String source)throws Exception{
+        CountDownLatch done=new CountDownLatch(1);AtomicReference<String> value=new AtomicReference<>("null");
+        runOnMainSync(()->{if(screen.web==null){done.countDown();return;}screen.web.evaluateJavascript(source,v->{value.set(v);done.countDown();});});
+        if(!done.await(5,TimeUnit.SECONDS))throw new Exception("WebView did not reply");
+        return value.get();
+    }
+    private void check(String label,String expression,int timeout)throws Exception{
+        long until=SystemClock.elapsedRealtime()+timeout*1000L;
+        while(SystemClock.elapsedRealtime()<until){
+            if("true".equals(js("!!("+expression+")"))){report.append(label).append(" OK\n");return;}
+            Thread.sleep(250);
+        }
+        throw new AssertionError(label+" timed out. "+js("[document.readyState,document.body?.dataset.view,document.activeElement?.tagName,document.activeElement?.id,document.querySelector('video')?.error?.code,document.querySelector('video')?.currentTime,window.innerWidth,window.innerHeight]"));
+    }
+    private void key(int code)throws Exception{sendKeyDownUpSync(code);Thread.sleep(350);}
+    @Override public void onStart(){
+        Bundle result=new Bundle();
+        try{
+            Intent intent=new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            screen=(MainActivity)startActivitySync(intent);
+            check("Engine, TV controls and home", "window.PalmaTV && document.querySelectorAll('#bottom-nav a').length>=9 && window.Hls && window.dashjs && window.mpegts",45);
+            js("document.querySelector('#bottom-nav a[href=\"#/search\"]').focus()");
+            key(KeyEvent.KEYCODE_DPAD_LEFT);
+            check("D-pad navigation","document.activeElement.getAttribute('href')==='#/settings'",5);
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
+            check("Settings","document.querySelector('a[href=\"#/updates\"]') && document.body.dataset.view==='settings'",5);
+            js("document.querySelector('a[href=\"#/updates\"]').focus()");
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
+            check("In-app updates","document.querySelector('#update-version')?.textContent.includes('1.0.0') || !!document.querySelector('#update-version')?.textContent",5);
+            key(KeyEvent.KEYCODE_BACK);
+            check("Back from updates","document.body.dataset.view==='settings'",6);
+            js("window._health=null;fetch('/api/catalog?provider=no-such-provider&route=unknown').then(async r=>{window._health=r.status===400&&!!(await r.json()).error})");
+            check("Private app API","window._health===true",10);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            try(InputStream input=getContext().getAssets().open("clip.mp4")){
+                byte[] b=new byte[8192];int n;while((n=input.read(b))!=-1)bytes.write(b,0,n);
+            }
+            String clip=Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP);
+            js("window._clip=URL.createObjectURL(new Blob([Uint8Array.from(atob('"+clip+"'),c=>c.charCodeAt(0))],{type:'video/mp4'})); window._startClip=()=>import('/playback.js').then(m=>m.openPlayer({playable:window._clip,type:'video'},{title:'PALMA TV',provider:'palma',kind:'series',id:'local-test'},'3'));window._startClip()");
+            check("Integrated H.264 playback","document.querySelector('video')?.currentTime>0.2 && !document.querySelector('video').paused",16);
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
+            check("Pause","document.querySelector('video')?.paused",5);
+            key(KeyEvent.KEYCODE_DPAD_RIGHT);key(KeyEvent.KEYCODE_DPAD_RIGHT);
+            check("Seek","document.querySelector('video')?.currentTime>=19",5);
+            key(KeyEvent.KEYCODE_DPAD_UP);
+            check("Playback options","document.querySelector('.player-settings').open",5);
+            key(KeyEvent.KEYCODE_BACK);key(KeyEvent.KEYCODE_BACK);
+            check("Close and save position","!document.querySelector('#player-dialog').open && JSON.parse(localStorage.getItem('palma.progress'))['palma:series:local-test:3'].time>=19",5);
+            js("window._startClip()");
+            check("Resume in the same episode","document.querySelector('video')?.currentTime>=19",8);
+            result.putString("stream",report.toString()+"PALMA_TV_PASS\n");finish(Activity.RESULT_OK,result);
+        }catch(Throwable t){result.putString("stream",report.toString()+"FAIL "+t.toString()+"\n");finish(Activity.RESULT_CANCELED,result);}
+    }
+}

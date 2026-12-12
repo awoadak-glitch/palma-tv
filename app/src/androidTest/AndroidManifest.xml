@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.palma.vision.tv.test">
+    <application android:label="PALMA device test" android:testOnly="true"/>
+    <instrumentation android:name="com.palma.vision.tv.PalmaSmokeTest" android:targetPackage="com.palma.vision.tv" />
+</manifest>

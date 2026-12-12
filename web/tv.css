@@ -1,0 +1,27 @@
+/* Keep the PALMA layout while making the active TV remote target unambiguous. */
+:root{--toolbar:54px;--bottom:66px;--tv-ring:#ffdb8d}
+html{scroll-padding-block:68px 83px}
+body{overscroll-behavior:none}
+#main :is(button,a,select,input,textarea,label[for]),.sidebar .nav-item,.bottom-nav a,dialog button,summary{scroll-margin:7px}
+:is(a,button,select,input,textarea,summary,label[for]):focus{outline:3px solid var(--tv-ring)!important;outline-offset:3px;border-radius:9px;box-shadow:0 0 0 5px #111b2caa;z-index:2}
+.media-card>a{display:block;border-radius:12px}
+.media-card>a:focus .card-image{box-shadow:inset 0 0 0 3px #e6bf74}
+.media-card>a:focus .play-overlay{opacity:1}
+.media-card>a:focus .card-title,.nav-item:focus,.bottom-nav a:focus{color:var(--tv-ring)}
+.rail,.spotlight-rail,.home-matches,.chips{padding-block:8px;scroll-behavior:auto}
+#sidebar .nav-item:focus,.bottom-nav a:focus{outline-offset:-4px;background:#d9b87526}
+#sidebar .nav-item:focus{border-radius:0}
+#bottom-nav{scroll-behavior:auto;padding-inline:1.5vw;gap:2px}
+#bottom-nav a{flex:1 0 73px;font-size:clamp(11px,1.15vw,16px);min-width:0;padding-inline:3px}
+.player-dialog[open]{margin:0!important;padding:0!important;border:0!important;inset:0;width:100vw;height:100vh;max-width:100vw;max-height:100vh}
+.player-wrap:focus{outline:none}
+.player-wrap .player-hint{display:block;font-size:13px;opacity:.82}
+.player-settings .settings-popover{min-width:300px;bottom:53px;max-height:calc(100vh - 125px)}
+.player-settings .settings-popover label{font-size:15px}
+.player-settings select{font-size:14px}
+.player-controls #volume-slider,.player-controls #fullscreen-button,.player-controls #pip-button{display:none!important}
+.player-controls button,.player-controls summary{font-size:15px}
+.bottom-nav a:focus .icon{transform:scale(1.08)}
+@media(max-height:640px){.hero{height:66vh}.hero-info h1{font-size:25px}.hero-poster{width:98px;height:147px}.player-controls{padding:25px 24px 12px}.page{padding-inline:22px}.section{margin-top:18px}}
+@media(min-width:1500px){.page{max-width:1700px}.media-card .card-title{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
