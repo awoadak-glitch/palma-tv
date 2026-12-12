@@ -1,0 +1,28 @@
+name: PALMA media connectivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['checks/sources.mjs']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: pin
+        run: echo "ref=$(jq -r .desktop version.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: awoadak-glitch/palma-windos
+          ref: ${{ steps.pin.outputs.ref }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node checks/sources.mjs
