@@ -1,4 +1,5 @@
 /** Owner-operated connectivity check. No identifiers, URLs, device sessions or media are written to disk. */
+import {spawnSync} from 'node:child_process';
 import {catalogue} from '../upstream/app/web/api/catalog.js';
 import resolve from '../upstream/app/web/api/resolve.js';
 import media from '../upstream/app/web/api/media.js';
@@ -35,10 +36,20 @@ async function sample(kind,route,home){
       continue;
     }
     const reader=stream.body.getReader();
-    const {value:chunk}=await reader.read();
+    const chunks=[];
+    let size=0;
+    while(size<3*1024*1024){
+      const {value,done}=await reader.read();
+      if(done)break;
+      chunks.push(value);size+=value.length;
+    }
     await reader.cancel().catch(()=>{});
-    console.log(kind,'media status',stream.status,'first block',chunk?.length||0,'bytes');
-    return chunk?.length>0;
+    const result=spawnSync('ffmpeg',['-v','error','-protocol_whitelist','pipe','-i','pipe:0','-map','0:v:0',
+        '-frames:v','1','-an','-vf','scale=2:2','-pix_fmt','rgb24','-f','rawvideo','pipe:1'],
+        {input:Buffer.concat(chunks),timeout:12000,maxBuffer:2**20});
+    const decoded=result.stdout?.length===12;
+    console.log(kind,'media status',stream.status,'sample size',size,'decoded frame',decoded);
+    return decoded;
   }
   return false;
 }
