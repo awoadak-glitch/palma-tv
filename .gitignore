@@ -1,0 +1,12 @@
+.gradle/
+.private/
+local.properties
+**/build/
+app/libnode/
+app/src/main/assets/node/
+app/src/main/res/drawable/palma_logo.png
+upstream/
+test-output/
+*.p12
+*.jks
+*-private.pem

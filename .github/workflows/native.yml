@@ -1,0 +1,26 @@
+name: Build TV runtime
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/src/main/cpp/**', 'scripts/native.sh', '.github/workflows/native.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Android NDK
+        run: |
+          if [[ ! -d "$ANDROID_HOME/ndk/27.3.13750724" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.3.13750724"
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Compile the Android bridge for both ARM ABIs and x86-64
+        run: bash scripts/native.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palma-native
+          path: build/bridge/
+          if-no-files-found: error
