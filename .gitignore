@@ -10,3 +10,8 @@ test-output/
 *.p12
 *.jks
 *-private.pem
+keystore-password.txt
+*signing-backup*.zip
+*.keystore
+*.apk
+dist/

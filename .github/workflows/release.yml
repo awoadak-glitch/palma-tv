@@ -1,0 +1,74 @@
+name: Publish verified PALMA TV APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release/signature.json', '.github/workflows/release.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: palma-tv-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check the tested source revision
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(jq -r .run_id release/signature.json)
+          commit=$(jq -r .commit release/signature.json)
+          [[ "$run" =~ ^[0-9]+$ && "$commit" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > "$RUNNER_TEMP/test-run.json"
+          jq -e --arg source "$commit" '.head_sha==$source and .head_branch=="main" and .path==".github/workflows/build.yml" and .conclusion=="success"' "$RUNNER_TEMP/test-run.json"
+          git merge-base --is-ancestor "$commit" HEAD
+          git diff --exit-code "$commit" HEAD -- app scripts web runtime version.json .github/workflows/build.yml
+          echo "id=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: palma-unsigned
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.tested.outputs.id }}
+      - name: Verify the APK signature, identity and checksums
+        run: |
+          set -euo pipefail
+          python3 release/package.py assemble dist
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$bt/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0"
+          fi
+          (cd dist && sha256sum --check PALMA-TV.apk.sha256)
+          "$bt/zipalign" -c 4 dist/PALMA-TV.apk
+          "$bt/apksigner" verify --verbose --print-certs dist/PALMA-TV.apk | tee "$RUNNER_TEMP/verify.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ffc88f77c3d45c7f8c1508de0b7c9c7fbcd38a9b81ccbb7d1ddf0adce4c6f0a7' "$RUNNER_TEMP/verify.txt"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/verify.txt"
+          "$bt/aapt2" dump badging dist/PALMA-TV.apk > "$RUNNER_TEMP/badging.txt"
+          v=$(jq -r .version version.json)
+          code=$(jq -r .versionCode version.json)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[0-9]+$ ]]
+          grep -F "package: name='com.palma.vision.tv' versionCode='$code' versionName='$v'" "$RUNNER_TEMP/badging.txt"
+          grep -F "leanback-launchable-activity:" "$RUNNER_TEMP/badging.txt"
+      - name: Publish the signed TV installer and update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(jq -r .version version.json)
+          jq -r .notes version.json > "$RUNNER_TEMP/notes.md"
+          for source in notices/*; do
+            echo "======== $(basename "$source") ========"
+            cat "$source"
+            echo
+          done > dist/THIRD-PARTY-NOTICES.txt
+          gh release create "v$v" dist/PALMA-TV.apk dist/palma-tv.json dist/PALMA-TV.apk.sha256 dist/THIRD-PARTY-NOTICES.txt \
+            --target "$GITHUB_SHA" --title "PALMA VISION TV $v" --latest --notes-file "$RUNNER_TEMP/notes.md"
