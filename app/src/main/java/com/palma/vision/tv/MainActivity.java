@@ -201,6 +201,10 @@ public class MainActivity extends Activity {
     }
     private void forwardKey(KeyEvent event){super.dispatchKeyEvent(event);}
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(event.getKeyCode()==KeyEvent.KEYCODE_BACK && web!=null){
+            if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())onBackPressed();
+            return true;
+        }
         String key = remoteKey(event.getKeyCode());
         if(key!=null && web!=null && customView==null && event.getAction()!=KeyEvent.ACTION_MULTIPLE) {
             KeyEvent copy = new KeyEvent(event);

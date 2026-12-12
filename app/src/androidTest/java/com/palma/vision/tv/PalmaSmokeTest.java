@@ -26,14 +26,21 @@ public final class PalmaSmokeTest extends Instrumentation {
         }
         throw new AssertionError(label+" timed out. "+js("[document.readyState,document.body?.dataset.view,document.activeElement?.tagName,document.activeElement?.id,document.activeElement?.getAttribute('href'),document.hasFocus(),window._keys,document.querySelector('video')?.error?.code,document.querySelector('video')?.currentTime,window.innerWidth,window.innerHeight]"));
     }
-    private void key(int code)throws Exception{sendKeyDownUpSync(code);Thread.sleep(350);}
+    private void key(int code)throws Exception{
+        long down=SystemClock.uptimeMillis();
+        for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){
+            KeyEvent key=new KeyEvent(down,SystemClock.uptimeMillis(),action,code,0,0,-1,0,0,android.view.InputDevice.SOURCE_DPAD);
+            runOnMainSync(()->screen.dispatchKeyEvent(key));
+            Thread.sleep(action==KeyEvent.ACTION_DOWN?80:350);
+        }
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
             Intent intent=new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
             screen=(MainActivity)startActivitySync(intent);
             check("Engine, TV controls and home", "window.PalmaTV && document.querySelectorAll('#bottom-nav a').length>=9 && window.Hls && window.dashjs && window.mpegts",45);
-            js("window._keys=[];window.addEventListener('keydown',e=>_keys.push(e.key),true);window._catalog=null;fetch('/api/catalog?provider=palma&route=api%2Fv2%2Fhome.php').then(async r=>{let j=await r.json();window._catalog=[r.status,j.code,j.data?.sections?.length]})");
+            js("window._keys=[];window.addEventListener('error',e=>_keys.push(e.message));const tvRemote=PalmaTV.remote;PalmaTV.remote=(k,t,r)=>{_keys.push(k+' '+t);return tvRemote(k,t,r)};window._catalog=null;setTimeout(()=>fetch('/api/catalog?provider=palma&route=api%2Fv2%2Fhome.php').then(async r=>{let j=await r.json();window._catalog=[r.status,j.code,j.data?.sections?.length]}),2500)");
             Thread.sleep(1800);
             js("document.querySelector('#bottom-nav a[href=\"#/search\"]').focus()");
             check("Focus search","document.activeElement.getAttribute('href')==='#/search' && document.hasFocus()",6);
