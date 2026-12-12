@@ -60,7 +60,13 @@ public final class PalmaSmokeTest extends Instrumentation {
                 byte[] b=new byte[8192];int n;while((n=input.read(b))!=-1)bytes.write(b,0,n);
             }
             String clip=Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP);
-            js("window._clip=URL.createObjectURL(new Blob([Uint8Array.from(atob('"+clip+"'),c=>c.charCodeAt(0))],{type:'video/mp4'})); window._startClip=()=>import('/playback.js').then(m=>m.openPlayer({playable:window._clip,type:'video'},{title:'PALMA TV',provider:'palma',kind:'series',id:'local-test'},'3'));window._startClip()");
+            js("window._clip=URL.createObjectURL(new Blob([Uint8Array.from(atob('"+clip+"'),c=>c.charCodeAt(0))],{type:'video/mp4'}))");
+            check("Local clip","typeof window._clip==='string'",3);
+            // Supply only the fixture's metadata and bytes. Exercise the normal episode view and Watch action.
+            js("window._originalFetch=window.fetch.bind(window);window.fetch=(u,o)=>{let a=new URL(u,location.origin);if(a.pathname==='/api/catalog'&&a.searchParams.get('route')==='api/episodes/show.php'&&a.searchParams.get('id')==='3')return Promise.resolve(new Response(JSON.stringify({data:{episode_number:3,watch_links:[{server_name:'PALMA test',quality:'180p'}]}})));if(a.pathname==='/api/resolve'&&a.searchParams.get('id')==='local-test')return Promise.resolve(new Response(JSON.stringify({playable:window._clip,type:'video'})));return window._originalFetch(u,o)};location.hash='#/servers?provider=palma&kind=series&id=local-test&episode=3&title=PALMA'");
+            check("Episode sources","document.querySelector('.server-row button')",6);
+            js("document.querySelector('.server-row button').focus()");
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
             check("Integrated H.264 playback","document.querySelector('video')?.currentTime>0.2 && !document.querySelector('video').paused",16);
             key(KeyEvent.KEYCODE_DPAD_CENTER);
             check("Pause","document.querySelector('video')?.paused",5);
@@ -70,8 +76,13 @@ public final class PalmaSmokeTest extends Instrumentation {
             check("Playback options","document.querySelector('.player-settings').open",5);
             key(KeyEvent.KEYCODE_BACK);key(KeyEvent.KEYCODE_BACK);
             check("Close and save position","!document.querySelector('#player-dialog').open && JSON.parse(localStorage.getItem('palma.progress'))['palma:series:local-test:3'].time>=19",5);
-            js("window._startClip()");
+            js("document.querySelector('.server-row button').focus()");
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
             check("Resume in the same episode","document.querySelector('video')?.currentTime>=19",8);
+            key(KeyEvent.KEYCODE_BACK);
+            js("window.fetch=window._originalFetch;location.hash='#/home'");
+            check("Return to home","document.body.dataset.view==='home'",5);
+            Thread.sleep(2500);
             report.append("Catalogue HTTP status, code, section count ").append(js("window._catalog")).append("\n");
             result.putString("stream",report.toString()+"PALMA_TV_PASS\n");finish(Activity.RESULT_OK,result);
         }catch(Throwable t){try{report.append("Catalogue ").append(js("window._catalog")).append("\n");}catch(Exception ignored){}result.putString("stream",report.toString()+"FAIL "+t.toString()+"\n");finish(Activity.RESULT_CANCELED,result);}
