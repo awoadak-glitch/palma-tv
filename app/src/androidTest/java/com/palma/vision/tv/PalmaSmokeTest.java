@@ -24,7 +24,7 @@ public final class PalmaSmokeTest extends Instrumentation {
             if("true".equals(js("!!("+expression+")"))){report.append(label).append(" OK\n");return;}
             Thread.sleep(250);
         }
-        throw new AssertionError(label+" timed out. "+js("[document.readyState,document.body?.dataset.view,document.activeElement?.tagName,document.activeElement?.id,document.querySelector('video')?.error?.code,document.querySelector('video')?.currentTime,window.innerWidth,window.innerHeight]"));
+        throw new AssertionError(label+" timed out. "+js("[document.readyState,document.body?.dataset.view,document.activeElement?.tagName,document.activeElement?.id,document.activeElement?.getAttribute('href'),document.hasFocus(),window._keys,document.querySelector('video')?.error?.code,document.querySelector('video')?.currentTime,window.innerWidth,window.innerHeight]"));
     }
     private void key(int code)throws Exception{sendKeyDownUpSync(code);Thread.sleep(350);}
     @Override public void onStart(){
@@ -33,7 +33,10 @@ public final class PalmaSmokeTest extends Instrumentation {
             Intent intent=new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
             screen=(MainActivity)startActivitySync(intent);
             check("Engine, TV controls and home", "window.PalmaTV && document.querySelectorAll('#bottom-nav a').length>=9 && window.Hls && window.dashjs && window.mpegts",45);
+            js("window._keys=[];window.addEventListener('keydown',e=>_keys.push(e.key),true);window._catalog=null;fetch('/api/catalog?provider=palma&route=api%2Fv2%2Fhome.php').then(async r=>{let j=await r.json();window._catalog=[r.status,j.code,j.data?.sections?.length]})");
+            Thread.sleep(1800);
             js("document.querySelector('#bottom-nav a[href=\"#/search\"]').focus()");
+            check("Focus search","document.activeElement.getAttribute('href')==='#/search' && document.hasFocus()",6);
             key(KeyEvent.KEYCODE_DPAD_LEFT);
             check("D-pad navigation","document.activeElement.getAttribute('href')==='#/settings'",5);
             key(KeyEvent.KEYCODE_DPAD_CENTER);
@@ -62,7 +65,8 @@ public final class PalmaSmokeTest extends Instrumentation {
             check("Close and save position","!document.querySelector('#player-dialog').open && JSON.parse(localStorage.getItem('palma.progress'))['palma:series:local-test:3'].time>=19",5);
             js("window._startClip()");
             check("Resume in the same episode","document.querySelector('video')?.currentTime>=19",8);
+            report.append("Catalogue HTTP status, code, section count ").append(js("window._catalog")).append("\n");
             result.putString("stream",report.toString()+"PALMA_TV_PASS\n");finish(Activity.RESULT_OK,result);
-        }catch(Throwable t){result.putString("stream",report.toString()+"FAIL "+t.toString()+"\n");finish(Activity.RESULT_CANCELED,result);}
+        }catch(Throwable t){try{report.append("Catalogue ").append(js("window._catalog")).append("\n");}catch(Exception ignored){}result.putString("stream",report.toString()+"FAIL "+t.toString()+"\n");finish(Activity.RESULT_CANCELED,result);}
     }
 }

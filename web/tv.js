@@ -161,5 +161,13 @@ window.addEventListener('blur',()=>releaseHold(false));
 for(const event of ['playing','pause','ended','emptied'])document.addEventListener(event,e=>{
   if(e.target.tagName==='VIDEO')window.PalmaNative?.keepScreenOn(event==='playing');
 },true);
-window.PalmaTV={back,media};
+function remote(key,type,repeat){
+  const el=active()||document.body;
+  const editor=el.matches('textarea,input:not([type=range])');
+  if(editor&&(key==='Enter'||key==='ArrowLeft'||key==='ArrowRight')||el.matches('select')&&key==='Enter')return false;
+  if(key==='Enter'&&type==='keyup'&&holdTimer) {releaseHold(true);return true;}
+  el.dispatchEvent(new KeyboardEvent(type,{key,code:key,bubbles:true,cancelable:true,repeat}));
+  return true;
+}
+window.PalmaTV={back,media,remote};
 requestAnimationFrame(autoFocus);

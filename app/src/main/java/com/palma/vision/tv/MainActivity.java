@@ -185,7 +185,31 @@ public class MainActivity extends Activity {
     }
     private void hideCustomView(){if(customView==null)return;root.removeView(customView);customView=null;if(web!=null)web.setVisibility(View.VISIBLE);if(customCallback!=null)customCallback.onCustomViewHidden();customCallback=null;immersive();}
     @Override public void onBackPressed(){if(customView!=null){hideCustomView();return;}if(web!=null)web.evaluateJavascript("window.PalmaTV ? window.PalmaTV.back() : false",value->{if(!"true".equals(value))finish();});else finish();}
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused) { immersive(); if(web!=null&&customView==null) web.requestFocus(); }
+    }
+    private static String remoteKey(int code) {
+        switch(code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "ArrowLeft";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "ArrowRight";
+            case KeyEvent.KEYCODE_DPAD_UP: return "ArrowUp";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "ArrowDown";
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER: return "Enter";
+            default: return null;
+        }
+    }
+    private void forwardKey(KeyEvent event){super.dispatchKeyEvent(event);}
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        String key = remoteKey(event.getKeyCode());
+        if(key!=null && web!=null && customView==null && event.getAction()!=KeyEvent.ACTION_MULTIPLE) {
+            KeyEvent copy = new KeyEvent(event);
+            String type=event.getAction()==KeyEvent.ACTION_DOWN?"keydown":"keyup";
+            // Native WebView handling is retained for text editing and select dialogs.
+            String js="window.PalmaTV && window.PalmaTV.remote('"+key+"','"+type+"',"+(event.getRepeatCount()>0)+")";
+            web.evaluateJavascript(js, handled->{if(!"true".equals(handled)&&web!=null)forwardKey(copy);});
+            return true;
+        }
         if(web!=null && (event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PLAY || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PAUSE || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_REWIND || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)){
             if(event.getAction()==KeyEvent.ACTION_DOWN)web.evaluateJavascript("window.PalmaTV && window.PalmaTV.media("+event.getKeyCode()+")",null);return true;
         }

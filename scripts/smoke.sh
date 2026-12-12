@@ -20,6 +20,10 @@ adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 adb install -r -t build/test/app.apk
 adb install -r -t build/test/test.apk
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell input keyevent KEYCODE_HOME
+sleep 2
 adb logcat -c
 adb shell am instrument -w com.palma.vision.tv.test/com.palma.vision.tv.PalmaSmokeTest | tee build/test/result.txt
 adb exec-out screencap -p > build/test/screen.png
