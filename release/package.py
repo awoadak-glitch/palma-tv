@@ -32,7 +32,7 @@ def record(unsigned, signed, run_id, commit):
     data = dict(run_id=run_id, commit=commit, version=version["version"], unsignedSha256=sha(unsigned),
                 size=len(signed), sha256=sha(signed), directory=base64.b64encode(signed[prefix:]).decode("ascii"))
     receipt.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    print(data["sha256"], "PALMA-TV.apk")
+    print(data["sha256"], "movieverse.apk")
 
 def assemble(folder):
     data = json.loads(receipt.read_text(encoding="utf-8"))
@@ -41,11 +41,13 @@ def assemble(folder):
     require(sha(unsigned) == data["unsignedSha256"], "Wrong unsigned input")
     signed = unsigned[:offset(unsigned)] + base64.b64decode(data["directory"], validate=True)
     require(sha(signed) == data["sha256"] and len(signed) == data["size"], "Release checksum mismatch")
-    (folder / "PALMA-TV.apk").write_bytes(signed)
+    # Existing 1.0.0 installations and already distributed Downloader URLs use the old filename.
+    for name in ("movieverse.apk","PALMA-TV.apk"):
+        (folder / name).write_bytes(signed)
+        (folder / (name + ".sha256")).write_text(sha(signed) + "  " + name + "\n", encoding="utf-8")
     meta = {key: version[key] for key in ("version", "versionCode", "package", "notes")}
     meta.update(size=len(signed), sha256=sha(signed))
     (folder / "palma-tv.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (folder / "PALMA-TV.apk.sha256").write_text(sha(signed) + "  PALMA-TV.apk\n", encoding="utf-8")
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["record"] and len(sys.argv) == 6:

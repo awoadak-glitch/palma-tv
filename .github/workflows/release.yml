@@ -1,4 +1,4 @@
-name: Publish verified PALMA TV APK
+name: Publish verified movieverse Android TV APK
 on:
   workflow_dispatch:
   push:
@@ -47,7 +47,7 @@ jobs:
           if [[ ! -x "$bt/apksigner" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0"
           fi
-          (cd dist && sha256sum --check PALMA-TV.apk.sha256)
+          (cd dist && sha256sum --check movieverse.apk.sha256 PALMA-TV.apk.sha256 && cmp movieverse.apk PALMA-TV.apk)
           "$bt/zipalign" -c 4 dist/PALMA-TV.apk
           "$bt/apksigner" verify --verbose --print-certs dist/PALMA-TV.apk | tee "$RUNNER_TEMP/verify.txt"
           grep -Fx 'Signer #1 certificate SHA-256 digest: ffc88f77c3d45c7f8c1508de0b7c9c7fbcd38a9b81ccbb7d1ddf0adce4c6f0a7' "$RUNNER_TEMP/verify.txt"
@@ -57,6 +57,7 @@ jobs:
           code=$(jq -r .versionCode version.json)
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[0-9]+$ ]]
           grep -F "package: name='com.palma.vision.tv' versionCode='$code' versionName='$v'" "$RUNNER_TEMP/badging.txt"
+          grep -Fx "application-label:'movieverse'" "$RUNNER_TEMP/badging.txt"
           grep -F "leanback-launchable-activity:" "$RUNNER_TEMP/badging.txt"
       - name: Publish the signed TV installer and update feed
         env:
@@ -70,5 +71,5 @@ jobs:
             cat "$source"
             echo
           done > dist/THIRD-PARTY-NOTICES.txt
-          gh release create "v$v" dist/PALMA-TV.apk dist/palma-tv.json dist/PALMA-TV.apk.sha256 dist/THIRD-PARTY-NOTICES.txt \
-            --target "$GITHUB_SHA" --title "PALMA VISION TV $v" --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$v" dist/movieverse.apk dist/movieverse.apk.sha256 dist/PALMA-TV.apk dist/palma-tv.json dist/PALMA-TV.apk.sha256 dist/THIRD-PARTY-NOTICES.txt \
+            --target "$GITHUB_SHA" --title "movieverse for Android TV $v" --latest --notes-file "$RUNNER_TEMP/notes.md"

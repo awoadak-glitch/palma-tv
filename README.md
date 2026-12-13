@@ -1,12 +1,14 @@
-# PALMA VISION TV
+# movieverse
 
-[تنزيل ملف التثبيت للتلفاز](https://github.com/awoadak-glitch/palma-tv/releases/latest/download/PALMA-TV.apk) · [إصدارات بالما](https://github.com/awoadak-glitch/palma-tv/releases)
+[تنزيل ملف التثبيت للتلفاز](https://github.com/awoadak-glitch/palma-tv/releases/latest/download/movieverse.apk) · [إصدارات movieverse](https://github.com/awoadak-glitch/palma-tv/releases)
 
-تطبيق مستقل لأجهزة Android TV وGoogle TV. يستخدم واجهة بالما ومشغّلها من [إصدار ويندوز 2.4.4](https://github.com/awoadak-glitch/palma-windos/tree/d3e784350bfb017475ac01651f2f54c31bc8d1f9) مع دعم الريموت. يعمل على Android 7 أو أحدث مع Android System WebView حديث، ويدعم ARM ‏32 و64 بت وx86_64.
+تطبيق مستقل لأجهزة Android TV وGoogle TV. يستخدم واجهة movieverse ومشغّلها من [إصدار ويندوز 2.4.5](https://github.com/awoadak-glitch/palma-windos/tree/afde3d58c6f1d4a465697de2bcd01246e015eb68) مع دعم الريموت. يعمل على Android 7 أو أحدث مع Android System WebView حديث، ويدعم ARM ‏32 و64 بت وx86_64.
+
+يحافظ هذا الإصدار على معرّف النسخة السابقة وتوقيعها. ثبّت التحديث مباشرة لتحتفظ بالمفضلة وموضع المشاهدة. روابط التنزيل السابقة تبقى صالحة.
 
 ## الاستخدام
 
-افتح رابط التثبيت في Downloader، ثم اختر تثبيت. يظهر التطبيق باسم PALMA VISION TV في قائمة تطبيقات التلفاز.
+افتح رابط التثبيت في Downloader، ثم اختر تثبيت. يظهر التطبيق باسم movieverse في قائمة تطبيقات التلفاز.
 
 | زر الريموت | أثناء المشاهدة |
 | --- | --- |
@@ -19,11 +21,11 @@
 
 يحفظ التطبيق موضع المشاهدة والمفضلة على التلفاز. تعمل ملفات الفيديو المباشرة والبث المدعوم حسب إمكانات الجهاز وإتاحة المصدر. يقتصر التنزيل على روابط الملفات المباشرة. يُرجى إبقاء التطبيق مفتوحًا حتى اكتمال التنزيل.
 
-من **الإعدادات ← فتح التحديثات ← التحقق من التحديث** يمكنك تنزيل إصدار جديد من هذا المستودع. يتحقق بالما من بصمة الملف وحجم الحزمة واسمها وإصدارها وشهادة التوقيع قبل فتح مثبّت أندرويد.
+من **الإعدادات ← فتح التحديثات ← التحقق من التحديث** يمكنك تنزيل إصدار جديد من هذا المستودع. يتحقق movieverse من بصمة الملف وحجم الحزمة واسمها وإصدارها وشهادة التوقيع قبل فتح مثبّت أندرويد.
 
 ## Build and verify
 
-The Android host embeds the PALMA web UI, player libraries and source handlers from the exact commit in `version.json`. It serves local assets to WebView and routes the three API paths through a loopback listener with a random, per-process token. Device state is held in Android app-private storage. No signing key or preconfigured user session is included.
+The Android host embeds the movieverse web UI, player libraries and source handlers from the exact commit in `version.json`. It serves local assets to WebView and routes the three API paths through a loopback listener with a random, per-process token. Device state is held in Android app-private storage. No signing key or preconfigured user session is included.
 
 Use Linux with Android SDK 35, NDK 27.3.13750724, Java 17, Node 24 and Python 3. The Android build workflow installs the required SDK packages. Fetch the shared code and run the build from this directory.
 
