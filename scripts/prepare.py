@@ -1,4 +1,4 @@
-"""Bring the pinned, shared PALMA player and UI into the Android package."""
+"""Bring the pinned, shared movieverse player and UI into the Android package."""
 from pathlib import Path
 from shutil import copy2, copytree, rmtree
 import os, json
@@ -14,7 +14,9 @@ copy2('runtime/boot.mjs',base/'boot.mjs')
 (base/'package.json').write_text('{"type":"module","private":true}\n')
 for path in Path('web').iterdir():
     if path.is_file():copy2(path,public/path.name)
-copy2(public/'assets/palma-logo.png','app/src/main/res/drawable/palma_logo.png')
+Path('app/src/main/res/drawable-nodpi').mkdir(exist_ok=True)
+Path('app/src/main/res/drawable/palma_logo.png').unlink(missing_ok=True)
+copy2(public/'assets/movieverse.png','app/src/main/res/drawable-nodpi/movieverse.png')
 copy2('version.json',public/'version.json')
 def edit(file, pairs):
     p=public/file
@@ -28,15 +30,12 @@ edit('index.html', [('<link rel="manifest" href="/manifest.webmanifest">',''),
     ('width=device-width,initial-scale=1,viewport-fit=cover','width=device-width,initial-scale=1,viewport-fit=cover')])
 edit('app.js', [
     ("if(location.protocol==='palma:'){","if(window.PalmaNative){"),
-    ("'PALMA VISION · Windows'","'PALMA VISION TV · '+JSON.parse(window.PalmaNative.getUpdateState()).version"),
-    ("fetch('/api/desktop/updates').then(r=>r.json()).then(s=>{if(about?.isConnected&&s.version)about.querySelector('p').textContent='PALMA VISION · '+s.version;}).catch(()=>{});",""),
+    ("'movieverse · Windows'","'movieverse · '+JSON.parse(window.PalmaNative.getUpdateState()).version"),
+    ("fetch('/api/desktop/updates').then(r=>r.json()).then(s=>{if(about?.isConnected&&s.version)about.querySelector('p').textContent='movieverse · '+s.version;}).catch(()=>{});",""),
     ("if(!document.hidden&&!document.querySelector('dialog[open]'))","if(!document.hidden&&!el.contains(document.activeElement)&&!document.querySelector('dialog[open]'))"),
-    ("const url=location.origin+'/';","const url='https://github.com/awoadak-glitch/palma-tv/releases/latest/download/PALMA-TV.apk';"),
+    ("const url='https://github.com/awoadak-glitch/palma-windos/releases/latest/download/movieverse-Windows-x64.zip';","const url='https://github.com/awoadak-glitch/palma-tv/releases/latest/download/movieverse.apk';"),
     ("const url=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));","if(window.PalmaNative){window.PalmaNative.exportData(JSON.stringify(j));return;}const url=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));"),
-    ("حفظ موضع الفيديو داخل المتصفح. المشغّل الخارجي يحفظ تقدّمك داخله.","تابع الحلقة من حيث توقفت، حتى بعد إغلاق بالما."),
-    ("محفوظان على هذا المتصفح، ولا تتم مزامنتهما مع حساب Android","محفوظان على هذا التلفاز. يمكنك تصدير نسخة احتياطية."),
-    ("استعادة بيانات الويب","استعادة المفضلة والسجل"),("التي صدّرتها من الموقع","التي صدّرتها من بالما"),
-    ("إشعارات التطبيق غير متصلة بنسخة الويب حالياً.","الإشعارات غير متاحة حاليًا على التلفاز."),
+    ("محفوظان على هذا الجهاز.","محفوظان على هذا التلفاز."),
     ("else if(name==='player-setup')playerSetup();","else if(name==='player-setup')settings();")
 ])
 p=public/'player.js'
@@ -64,6 +63,6 @@ edit('lib.js',[("q.size?'?'+q:''","q.toString()?'?'+q:''")])
 config=Path('build/generated/com/palma/vision/tv/BuildConfig.java')
 config.parent.mkdir(parents=True,exist_ok=True)
 config.write_text('package com.palma.vision.tv;\nfinal class BuildConfig { static final String VERSION_NAME="'+metadata['version']+'"; static final int VERSION_CODE='+str(metadata['versionCode'])+'; }\n')
-for name in ('hls.min.js','dash.all.min.js','mpegts.min.js','palma-logo.png'):
+for name in ('hls.min.js','dash.all.min.js','mpegts.min.js','movieverse.png'):
     assert (public/'assets'/name).read_bytes()==(upstream/'public/assets'/name).read_bytes()
-print('Prepared PALMA TV', metadata['version'], 'from', metadata['desktop'])
+print('Prepared movieverse TV', metadata['version'], 'from', metadata['desktop'])

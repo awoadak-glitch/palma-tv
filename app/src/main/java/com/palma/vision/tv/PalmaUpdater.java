@@ -44,7 +44,7 @@ final class PalmaUpdater {
                (url.getPort()!=-1 && url.getPort()!=443) ||
                !(domain.equals("github.com") || domain.endsWith(".githubusercontent.com")))throw new IOException();
             HttpsURLConnection c=(HttpsURLConnection)url.openConnection();connection=c;
-            c.setRequestProperty("User-Agent","PALMA-TV/"+BuildConfig.VERSION_NAME);
+            c.setRequestProperty("User-Agent","movieverse/"+BuildConfig.VERSION_NAME);
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(14000);c.setReadTimeout(30000);
             int status=c.getResponseCode();
             if(status==200)return c;
@@ -104,7 +104,7 @@ final class PalmaUpdater {
         executor.submit(()->{
             File part=new File(host.getCacheDir(),"new-"+id+".apk");
             try{
-                HttpsURLConnection c=open(ROOT+"download/v"+version+"/PALMA-TV.apk",id);
+                HttpsURLConnection c=open(ROOT+"download/v"+version+"/movieverse.apk",id);
                 MessageDigest hash=MessageDigest.getInstance("SHA-256");
                 try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(part)){
                     byte[] buffer=new byte[65536];int n;long count=0;
@@ -133,6 +133,6 @@ final class PalmaUpdater {
                 host.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+host.getPackageName())),PERMISSION_REQUEST);return;
             }
             host.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateProvider.APK,UpdateProvider.MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        }catch(Exception e){fail(generation,"تعذر فتح مثبّت أندرويد. يمكنك تثبيت الإصدار من رابط تنزيل بالما.");}
+        }catch(Exception e){fail(generation,"تعذر فتح مثبّت أندرويد. يمكنك تثبيت الإصدار من رابط تنزيل movieverse.");}
     }
 }

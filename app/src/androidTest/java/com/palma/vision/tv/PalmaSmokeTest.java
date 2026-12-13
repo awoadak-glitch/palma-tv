@@ -40,6 +40,8 @@ public final class PalmaSmokeTest extends Instrumentation {
             Intent intent=new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
             screen=(MainActivity)startActivitySync(intent);
             check("Engine, TV controls and home", "window.PalmaTV && document.querySelectorAll('#bottom-nav a').length>=9 && window.Hls && window.dashjs && window.mpegts",45);
+            check("movieverse title and icon", "document.title.includes('movieverse') && document.querySelector('.mv-name img')?.naturalWidth===384 && document.querySelector('.mv-name')?.textContent.trim()==='movieverse'",10);
+            if(!"movieverse".equals(screen.getApplicationInfo().loadLabel(screen.getPackageManager()).toString()))throw new AssertionError("Launcher label");
             js("window._keys=[];window.addEventListener('error',e=>_keys.push(e.message));const tvRemote=PalmaTV.remote;PalmaTV.remote=(k,t,r)=>{_keys.push(k+' '+t);return tvRemote(k,t,r)};window._catalog=null;setTimeout(()=>fetch('/api/catalog?provider=palma&route=api%2Fv2%2Fhome.php').then(async r=>{let j=await r.json();window._catalog=[r.status,j.code,j.data?.sections?.length]}),2500)");
             Thread.sleep(1800);
             js("document.querySelector('#bottom-nav a[href=\"#/search\"]').focus()");
@@ -48,9 +50,10 @@ public final class PalmaSmokeTest extends Instrumentation {
             check("D-pad navigation","document.activeElement.getAttribute('href')==='#/settings'",5);
             key(KeyEvent.KEYCODE_DPAD_CENTER);
             check("Settings","document.querySelector('a[href=\"#/updates\"]') && document.body.dataset.view==='settings'",5);
+            check("New settings and original library", "document.querySelector('.settings-list .mv-badge')?.naturalWidth>0 && document.querySelector('.settings-list').innerText.includes('تحديث movieverse') && !document.body.innerText.includes('بالما')",6);
             js("document.querySelector('a[href=\"#/updates\"]').focus()");
             key(KeyEvent.KEYCODE_DPAD_CENTER);
-            check("In-app updates","document.querySelector('#update-version')?.textContent.includes('1.0.0') || !!document.querySelector('#update-version')?.textContent",5);
+            check("In-app updates","document.querySelector('#update-version')?.textContent.includes('"+BuildConfig.VERSION_NAME+"') && document.querySelector('.update-panel h2').textContent==='movieverse'",5);
             key(KeyEvent.KEYCODE_BACK);
             check("Back from updates","document.body.dataset.view==='settings'",6);
             js("window._health=null;fetch('/api/catalog?provider=no-such-provider&route=unknown').then(async r=>{window._health=r.status===400&&!!(await r.json()).error})");
@@ -63,10 +66,11 @@ public final class PalmaSmokeTest extends Instrumentation {
             js("window._clip=URL.createObjectURL(new Blob([Uint8Array.from(atob('"+clip+"'),c=>c.charCodeAt(0))],{type:'video/mp4'}))");
             check("Local clip","typeof window._clip==='string'",3);
             // Supply only the fixture's metadata and bytes. Exercise the normal episode view and Watch action.
-            js("window._originalFetch=window.fetch.bind(window);window.fetch=(u,o)=>{let a=new URL(u,location.origin);if(a.pathname==='/api/catalog'&&a.searchParams.get('route')==='api/episodes/show.php'&&a.searchParams.get('id')==='3')return Promise.resolve(new Response(JSON.stringify({data:{episode_number:3,watch_links:[{server_name:'PALMA test',quality:'180p'}]}})));if(a.pathname==='/api/resolve'&&a.searchParams.get('id')==='local-test')return Promise.resolve(new Response(JSON.stringify({playable:window._clip,type:'video'})));return window._originalFetch(u,o)};location.hash='#/servers?provider=palma&kind=series&id=local-test&episode=3&title=PALMA'");
+            js("window._originalFetch=window.fetch.bind(window);window.fetch=(u,o)=>{let a=new URL(u,location.origin);if(a.pathname==='/api/catalog'&&a.searchParams.get('route')==='api/episodes/show.php'&&a.searchParams.get('id')==='3')return Promise.resolve(new Response(JSON.stringify({data:{episode_number:3,watch_links:[{server_name:'PALMA test',quality:'180p'}]}})));if(a.pathname==='/api/resolve'&&a.searchParams.get('id')==='local-test')return Promise.resolve(new Response(JSON.stringify({playable:window._clip,type:'video'})));return window._originalFetch(u,o)};location.hash='#/servers?provider=palma&kind=series&id=local-test&episode=3&title=movieverse'");
             check("Episode sources","document.querySelector('.server-row button')",6);
             js("document.querySelector('.server-row button').focus()");
             key(KeyEvent.KEYCODE_DPAD_CENTER);
+            check("movieverse player label","document.querySelector('.player-brand')?.textContent==='movieverse'",7);
             check("Integrated H.264 playback","document.querySelector('video')?.currentTime>0.2 && !document.querySelector('video').paused",16);
             key(KeyEvent.KEYCODE_DPAD_CENTER);
             check("Pause","document.querySelector('video')?.paused",5);

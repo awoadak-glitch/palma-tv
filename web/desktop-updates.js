@@ -1,7 +1,7 @@
 export function reportDesktopReady(){}
 export function renderDesktopUpdates(container){
   const native=window.PalmaNative;
-  container.innerHTML=`<section class="update-panel info-panel"><h2>PALMA VISION TV</h2>
+  container.innerHTML=`<section class="update-panel info-panel"><h2>movieverse</h2>
     <p id="update-version"></p><p id="update-status" role="status"></p>
     <progress id="update-progress" max="100" hidden></progress><p id="update-bytes"></p><pre id="update-notes"></pre>
     <div class="update-actions"><button id="update-check" class="btn outline">التحقق من التحديث</button>

@@ -4,7 +4,7 @@ local.properties
 **/build/
 app/libnode/
 app/src/main/assets/node/
-app/src/main/res/drawable/palma_logo.png
+app/src/main/res/drawable-nodpi/movieverse.png
 upstream/
 test-output/
 *.p12

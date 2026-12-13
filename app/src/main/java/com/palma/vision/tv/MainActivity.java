@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         if(text==null||text.length()>4*1024*1024||exportText!=null)return;
         try{
             exportText=text;
-            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,"palma-vision-library.json"),73);
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,"movieverse-library.json"),73);
         }catch(Exception e){exportText=null;Toast.makeText(this,"لا يتوفر مدير ملفات للتصدير على هذا التلفاز.",Toast.LENGTH_LONG).show();}
     }
     private static final Map<String,String> TYPES = new HashMap<>();
@@ -48,18 +48,26 @@ public class MainActivity extends Activity {
         
         immersive();
         root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(12,20,34)); setContentView(root);
+        LinearLayout splash = new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL); splash.setGravity(Gravity.CENTER);
+        splash.setBackgroundColor(Color.rgb(1,2,13));
+        ImageView emblem = new ImageView(this);
+        emblem.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        int iconSize = Math.round(132 * getResources().getDisplayMetrics().density);
+        splash.addView(emblem, new LinearLayout.LayoutParams(iconSize, iconSize));
         TextView loading = new TextView(this);
-        loading.setText("PALMA VISION TV\nجاري تجهيز بالما…"); loading.setTextColor(Color.WHITE);
+        loading.setText("movieverse\nجارٍ التحضير…"); loading.setTextColor(Color.WHITE);
         loading.setTextSize(22); loading.setGravity(Gravity.CENTER);
-        root.addView(loading,new FrameLayout.LayoutParams(-1,-1));
+        splash.addView(loading);
+        root.addView(splash,new FrameLayout.LayoutParams(-1,-1));
         updater = new PalmaUpdater(this);
         PalmaRuntime.start(this).whenComplete((value,error) -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (error != null) {
-                loading.setText("تعذر بدء بالما. أغلق التطبيق وافتحه مجددًا.\n" + error.getClass().getSimpleName());
+                loading.setText("تعذر بدء movieverse. أغلق التطبيق وافتحه مجددًا.\n" + error.getClass().getSimpleName());
                 return;
             }
-            runtime = value; root.removeView(loading); createWebView();
+            runtime = value; root.removeView(splash); createWebView();
         }));
     }
 
@@ -80,7 +88,7 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false); settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " PALMA-TV/" + BuildConfig.VERSION_NAME);
+        settings.setUserAgentString(settings.getUserAgentString() + " movieverse/" + BuildConfig.VERSION_NAME);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         WebView.setWebContentsDebuggingEnabled(false);
         web.addJavascriptInterface(new NativeBridge(),"PalmaNative");
@@ -98,8 +106,8 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view,String url) { if (isApp(Uri.parse(url))) view.requestFocus(); }
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 root.removeView(view); view.destroy(); web=null;
-                new AlertDialog.Builder(MainActivity.this).setMessage("توقف عرض بالما. سيتم فتحه من جديد مع الاحتفاظ ببياناتك.")
-                    .setPositiveButton("فتح بالما",(d,w)->createWebView()).setNegativeButton("خروج",(d,w)->finish()).show();
+                new AlertDialog.Builder(MainActivity.this).setMessage("توقف عرض movieverse. سيتم فتحه من جديد مع الاحتفاظ ببياناتك.")
+                    .setPositiveButton("فتح movieverse",(d,w)->createWebView()).setNegativeButton("خروج",(d,w)->finish()).show();
                 return true;
             }
         });
@@ -166,13 +174,13 @@ public class MainActivity extends Activity {
             request.setTitle(name).setMimeType(mime).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,name);
             ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-            Toast.makeText(this,"بدأ التنزيل. أبقِ بالما مفتوحًا حتى يكتمل.",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"بدأ التنزيل. أبقِ movieverse مفتوحًا حتى يكتمل.",Toast.LENGTH_LONG).show();
         }catch(Exception e){Toast.makeText(this,"تعذر بدء التنزيل.",Toast.LENGTH_LONG).show();}
     }
 
     final class NativeBridge {
         @JavascriptInterface public void saveVideo(String path){
-            if(path!=null&&path.startsWith("/api/media?")&&path.length()<24576)runOnUiThread(()->download(ORIGIN+path,"attachment; filename=PALMA-"+System.currentTimeMillis()+".mp4","video/mp4"));
+            if(path!=null&&path.startsWith("/api/media?")&&path.length()<24576)runOnUiThread(()->download(ORIGIN+path,"attachment; filename=movieverse-"+System.currentTimeMillis()+".mp4","video/mp4"));
         }
         @JavascriptInterface public void exportData(String text){runOnUiThread(()->exportLibrary(text));}
         @JavascriptInterface public void keepScreenOn(boolean active){ runOnUiThread(()->{if(web!=null)web.setKeepScreenOn(active);}); }
